@@ -23,6 +23,7 @@ Built with [Flask](https://flask.palletsprojects.com/) and [rembg](https://githu
 - [Project structure](#project-structure)
 - [Contributing](#contributing)
 - [Credits](#credits)
+- [License](#license)
 
 ## Why use this?
 
@@ -201,3 +202,7 @@ Issues and pull requests are welcome. Ideas that would make this more useful:
 - [rembg](https://github.com/danielgatis/rembg) by Daniel Gatis provides the background-removal engine.
 - [U²-Net](https://github.com/xuebinqin/U-2-Net) is the default segmentation model.
 - [Flask](https://flask.palletsprojects.com/) is the web framework.
+
+## License
+
+This project is released under the [MIT License](LICENSE). rembg is also MIT-licensed.
