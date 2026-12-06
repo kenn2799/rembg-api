@@ -1,9 +1,13 @@
 from flask import Flask, request, send_file
-from rembg import remove
+from rembg import new_session, remove
 from io import BytesIO
 from PIL import Image
 
 app = Flask(__name__)
+
+# Load the model once at startup and reuse it for every request.
+# Creating a new session per request reloads the model each time, which is slow.
+session = new_session("u2net")
 
 
 @app.route('/')
@@ -31,7 +35,7 @@ def remove_bg():
         print("Image file opened")
 
         # Remove the background
-        output = remove(img)
+        output = remove(img, session=session)
         print("Background removed")
 
         # Save to a BytesIO object

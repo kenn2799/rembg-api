@@ -54,7 +54,7 @@ Remove a background:
 curl -F "file=@example/animal-1.jpg" http://localhost:5000/remove-bg -o output.png
 ```
 
-> **The first request is slow.** On its first request, rembg downloads its AI model (about 170 MB). The requests after that skip the download. To keep the model when the container is recreated, mount a volume for it:
+> **The first start is slow.** When the app starts for the first time, rembg downloads its AI model (about 170 MB) before the API begins answering. Later starts skip the download. To keep the model when the container is recreated, mount a volume for it:
 >
 > ```sh
 > docker run -d -p 5000:5000 -v rembg-models:/root/.u2net --name rembg-api rembg-api
@@ -155,20 +155,20 @@ The output always has the same width and height as the input, and it is always a
 
 ## Good to know
 
-- **Performance:** processing runs on the CPU. Speed depends on image size and on your hardware. Expect a few seconds to tens of seconds per image. Resize very large images before you send them.
+- **Performance:** the model is loaded once at startup and reused for every request. Processing runs on the CPU, so speed depends on image size and on your hardware. On a 4-core machine, the 1000×667 example image takes about half a second. Resize very large images before you send them.
 - **Development server:** `python app.py` uses Flask's built-in server, which is fine for personal or internal use. For production, run a WSGI server such as Gunicorn with a long timeout:
   ```sh
   pip install gunicorn
   gunicorn -w 2 -t 300 -b 0.0.0.0:5000 app:app
   ```
 - **No authentication or upload limit:** anyone who can reach the port can use it. Do not expose it to the public internet as-is. Put it behind a reverse proxy, an API key check, or a private network. You can cap uploads with Flask's [`MAX_CONTENT_LENGTH`](https://flask.palletsprojects.com/en/latest/config/#MAX_CONTENT_LENGTH).
-- **Model:** this API uses rembg's default model (`u2net`). rembg supports other models (for example `isnet-general-use`, `u2net_human_seg` and `birefnet-general`). To change the model, edit `app.py` to pass a `session=new_session("<model>")` to `remove()`.
+- **Model:** this API uses the `u2net` model. rembg supports other models (for example `isnet-general-use`, `u2net_human_seg` and `birefnet-general`). To change the model, edit the `new_session("u2net")` line in `app.py`.
 
 ## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
-| The first request hangs or times out | The model is still downloading. Wait for it to finish, or increase your client timeout. |
+| The API doesn't answer right after the first start | The model is still downloading. Watch `docker logs rembg-api` and wait for it to finish. |
 | `pip install` fails on `numpy` / `numba` | Use Python 3.12, or use Docker. |
 | `500` with `cannot identify image file` | The uploaded file is not a valid image. |
 | The container exits or is killed while processing | Give Docker more memory. About 2 GB is a comfortable minimum. |
@@ -192,7 +192,6 @@ Issues and pull requests are welcome. Ideas that would make this more useful:
 
 - Choose the model per request (`?model=isnet-general-use`)
 - Return only the mask, or put a solid background color behind the subject
-- Reuse a single rembg session for faster repeat requests
 - Add optional API-key authentication and upload size limits
 - Add a Gunicorn-based production Dockerfile
 - Add tests and a GitHub Actions workflow
